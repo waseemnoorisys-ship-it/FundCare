@@ -1,0 +1,381 @@
+{
+  "info": {
+    "name": "CareFund - Complete Step-by-Step User Journey",
+    "description": "Sequential Postman collection for CareFund medical crowdfunding platform. Run through the folders in order (01 to 06) with a clean database. All tests automatically extract and set tokens, IDs, and slugs across requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1", "type": "string" },
+    { "key": "patientToken", "value": "", "type": "string" },
+    { "key": "donorToken", "value": "", "type": "string" },
+    { "key": "campaignId", "value": "", "type": "string" },
+    { "key": "campaignSlug", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "01. System Health Check",
+      "item": [
+        {
+          "name": "Check Backend & DB Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Patient Flow - Account & Campaign Creation",
+      "item": [
+        {
+          "name": "1. Patient Signup (arav@yopmail.com)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.tokens) {",
+                  "    pm.collectionVariables.set('patientToken', json.data.tokens.accessToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Aarav Sharma\",\n  \"email\": \"arav@yopmail.com\",\n  \"password\": \"12345678\",\n  \"phone\": \"9876543210\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/patient/signup", "host": ["{{baseUrl}}"], "path": ["auth", "patient", "signup"] }
+          }
+        },
+        {
+          "name": "2. Unified Patient Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.tokens) {",
+                  "    pm.collectionVariables.set('patientToken', json.data.tokens.accessToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"arav@yopmail.com\",\n  \"password\": \"12345678\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "3. Get Patient Profile (/auth/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "4. Initialize Campaign Draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data._id) {",
+                  "    pm.collectionVariables.set('campaignId', json.data._id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": { "raw": "{{baseUrl}}/campaigns/draft", "host": ["{{baseUrl}}"], "path": ["campaigns", "draft"] }
+          }
+        },
+        {
+          "name": "5. Update Campaign Details (Beneficiary, Story, Goal)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Help 4-Year-Old Aarav Fight Acute Leukemia\",\n  \"category\": \"Cancer\",\n  \"targetAmount\": 150000000,\n  \"beneficiary\": {\n    \"name\": \"Baby Aarav\",\n    \"age\": 4,\n    \"gender\": \"male\",\n    \"relationship\": \"child\",\n    \"diagnosis\": \"Acute Lymphoblastic Leukemia\",\n    \"hospitalName\": \"Apollo Children Hospital, Chennai\",\n    \"treatingDoctor\": \"Dr. K. Swaminathan\"\n  },\n  \"story\": \"Our 4-year-old son Aarav was diagnosed with aggressive blood cancer. He urgently needs 6 cycles of chemotherapy and bone marrow transplant to survive. Please help our family with your generous support.\",\n  \"images\": [\n    {\n      \"url\": \"http://localhost:5000/uploads/aarav_patient.jpg\",\n      \"caption\": \"Baby Aarav in Pediatric Oncology Care\",\n      \"type\": \"patient_photo\"\n    },\n    {\n      \"url\": \"http://localhost:5000/uploads/apollo_estimate.jpg\",\n      \"caption\": \"Official Apollo Hospital Surgery Estimate\",\n      \"type\": \"hospital_estimate\"\n    }\n  ]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/campaigns/{{campaignId}}", "host": ["{{baseUrl}}"], "path": ["campaigns", "{{campaignId}}"] }
+          }
+        },
+        {
+          "name": "6. Submit Campaign (Activate to Live)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.slug) {",
+                  "    pm.collectionVariables.set('campaignSlug', json.data.slug);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmedAccurate\": true,\n  \"termsAccepted\": true\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/campaigns/{{campaignId}}/submit", "host": ["{{baseUrl}}"], "path": ["campaigns", "{{campaignId}}", "submit"] }
+          }
+        },
+        {
+          "name": "7. Patient Dashboard (View My Live Campaign)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+            "url": { "raw": "{{baseUrl}}/campaigns/me", "host": ["{{baseUrl}}"], "path": ["campaigns", "me"] }
+          }
+        },
+        {
+          "name": "8. Post Medical Recovery Update",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Cycle 1 Chemotherapy Completed\",\n  \"message\": \"Aarav has successfully completed his first chemotherapy cycle and his blood counts are improving. Thank you for your prayers!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/campaigns/{{campaignId}}/updates", "host": ["{{baseUrl}}"], "path": ["campaigns", "{{campaignId}}", "updates"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Public Discovery Flow (Explore & Feed)",
+      "item": [
+        {
+          "name": "1. Browse Public Campaigns Feed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/campaigns?page=1&limit=10&category=Cancer",
+              "host": ["{{baseUrl}}"],
+              "path": ["campaigns"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "category", "value": "Cancer" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2. Get Global Platform Statistics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/campaigns/stats", "host": ["{{baseUrl}}"], "path": ["campaigns", "stats"] }
+          }
+        },
+        {
+          "name": "3. View Public Campaign by Slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/campaigns/public/{{campaignSlug}}", "host": ["{{baseUrl}}"], "path": ["campaigns", "public", "{{campaignSlug}}"] }
+          }
+        },
+        {
+          "name": "4. View Campaign Supporters Feed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/donations/campaign/{{campaignId}}", "host": ["{{baseUrl}}"], "path": ["donations", "campaign", "{{campaignId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Donor Journey (Auth, UPI QR & 80G Tax Receipt)",
+      "item": [
+        {
+          "name": "1. Donor Signup (priya@yopmail.com)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.tokens) {",
+                  "    pm.collectionVariables.set('donorToken', json.data.tokens.accessToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Priya Verma\",\n  \"email\": \"priya@yopmail.com\",\n  \"password\": \"12345678\",\n  \"phone\": \"9876500000\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/donor/signup", "host": ["{{baseUrl}}"], "path": ["auth", "donor", "signup"] }
+          }
+        },
+        {
+          "name": "2. Unified Donor Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.tokens) {",
+                  "    pm.collectionVariables.set('donorToken', json.data.tokens.accessToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"priya@yopmail.com\",\n  \"password\": \"12345678\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "3. Generate Dynamic UPI QR Code (₹2,500)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{donorToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"campaignId\": \"{{campaignId}}\",\n  \"amount\": 250000,\n  \"donorName\": \"Priya Verma\",\n  \"donorEmail\": \"priya@yopmail.com\",\n  \"isAnonymous\": false\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/payments/generate-qr", "host": ["{{baseUrl}}"], "path": ["payments", "generate-qr"] }
+          }
+        },
+        {
+          "name": "4. Complete Donation & Generate Section 80G Receipt",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{donorToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"campaignId\": \"{{campaignId}}\",\n  \"amount\": 250000,\n  \"tipAmount\": 0,\n  \"donorName\": \"Priya Verma\",\n  \"donorEmail\": \"priya@yopmail.com\",\n  \"panNumber\": \"ABCDE1234F\",\n  \"isAnonymous\": false,\n  \"paymentMethod\": \"upi\",\n  \"paymentGatewayRef\": \"PAY_UPI_DEMO_001\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/donations/checkout", "host": ["{{baseUrl}}"], "path": ["donations", "checkout"] }
+          }
+        },
+        {
+          "name": "5. Donor Dashboard (My Giving History & 80G Tax Certificates)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{donorToken}}" }],
+            "url": { "raw": "{{baseUrl}}/donations/my", "host": ["{{baseUrl}}"], "path": ["donations", "my"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Hospital Milestone Disbursement",
+      "item": [
+        {
+          "name": "1. Request Hospital Milestone Invoice Payout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 250000,\n  \"milestoneTitle\": \"Chemotherapy Cycle 2 Bill\",\n  \"hospitalInvoiceNumber\": \"INV-APOLLO-98210\",\n  \"hospitalBankDetails\": {\n    \"accountNumber\": \"918273645012\",\n    \"ifscCode\": \"HDFC0001234\",\n    \"hospitalName\": \"Apollo Children Hospital\"\n  }\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/campaigns/{{campaignId}}/milestone-request", "host": ["{{baseUrl}}"], "path": ["campaigns", "{{campaignId}}", "milestone-request"] }
+          }
+        },
+        {
+          "name": "2. View Hospital Milestone Requests",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+            "url": { "raw": "{{baseUrl}}/campaigns/{{campaignId}}/milestone-requests", "host": ["{{baseUrl}}"], "path": ["campaigns", "{{campaignId}}", "milestone-requests"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. In-App Notifications & Utilities",
+      "item": [
+        {
+          "name": "1. Fetch In-App Notifications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+            "url": { "raw": "{{baseUrl}}/notifications", "host": ["{{baseUrl}}"], "path": ["notifications"] }
+          }
+        },
+        {
+          "name": "2. Request Password Reset OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"arav@yopmail.com\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/forgot-password", "host": ["{{baseUrl}}"], "path": ["auth", "forgot-password"] }
+          }
+        }
+      ]
+    }
+  ]
+}

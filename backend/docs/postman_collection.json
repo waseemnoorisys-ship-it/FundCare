@@ -1,0 +1,466 @@
+{
+  "info": {
+    "_postman_id": "crowdfundcare-api-collection",
+    "name": "CrowdFundCare Backend API",
+    "description": "Postman Collection for CrowdFundCare (Medical Crowdfunding Platform) APIs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "System Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "health"]
+            },
+            "description": "Verifies backend status, MongoDB replica set, and Redis connection."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "1. Patient - Request OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.devCode) {",
+                  "    pm.collectionVariables.set('otpCode', json.data.devCode);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"+19876543210\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/patient/request-code",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "patient", "request-code"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. Patient - Verify OTP & Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.tokens) {",
+                  "    pm.collectionVariables.set('accessToken', json.data.tokens.accessToken);",
+                  "    pm.collectionVariables.set('refreshToken', json.data.tokens.refreshToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"+19876543210\",\n  \"code\": \"{{otpCode}}\",\n  \"guardianConfirmed\": false,\n  \"device\": \"postman-client\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/patient/verify-code",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "patient", "verify-code"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3. Donor - Signup",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.tokens) {",
+                  "    pm.collectionVariables.set('accessToken', json.data.tokens.accessToken);",
+                  "    pm.collectionVariables.set('refreshToken', json.data.tokens.refreshToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Donor\",\n  \"email\": \"donor@example.com\",\n  \"password\": \"DonorPassword123!\",\n  \"phone\": \"+15550001111\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/donor/signup",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "donor", "signup"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4. Web Users - Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"donor@example.com\",\n  \"password\": \"DonorPassword123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "5. Auth - Refresh Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "refresh"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "6. Auth - Current Profile (Me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "me"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "7. Auth - Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "logout"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "7. Forgot Password - Request OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"donor@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/forgot-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "forgot-password"]
+            },
+            "description": "Sends a 6-digit OTP code to email for password recovery."
+          },
+          "response": []
+        },
+        {
+          "name": "8. Reset Password - Verify OTP & Set New",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"donor@example.com\",\n  \"code\": \"808871\",\n  \"newPassword\": \"NewPassword123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/reset-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "reset-password"]
+            },
+            "description": "Verifies 6-digit OTP, updates password, and revokes all active sessions."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Patients",
+      "item": [
+        {
+          "name": "1. Patient - Get Home State Tracker",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/me/home",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "patients", "me", "home"]
+            },
+            "description": "Returns dynamic home status card and exactly one next action (PAT-05, PAT-S04)."
+          },
+          "response": []
+        },
+        {
+          "name": "2. Patient - Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/me/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "patients", "me", "profile"]
+            },
+            "description": "Retrieves the patient's personal profile (PAT-01)."
+          },
+          "response": []
+        },
+        {
+          "name": "3. Patient - Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ahmed Khan\",\n  \"city\": \"Mumbai\",\n  \"role\": \"helper\",\n  \"isGuardian\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patients/me/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "patients", "me", "profile"]
+            },
+            "description": "Upserts patient profile details, role, and minor guardian confirmation (PAT-01, PAT-03, BR-09)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Medical Documents",
+      "item": [
+        {
+          "name": "1. Upload Medical Document (Multipart)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "category", "value": "doctor_letter", "type": "text" },
+                { "key": "file", "type": "file", "src": "" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents/upload",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "documents", "upload"]
+            },
+            "description": "Uploads medical proof with SHA-256 duplicate detection (DOC-01, DOC-02, BR-13)."
+          },
+          "response": []
+        },
+        {
+          "name": "2. Get 5-Minute Pre-Signed View Link",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/documents/{{documentId}}/view-token",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "documents", "{{documentId}}", "view-token"]
+            },
+            "description": "Generates an HMAC-signed token expiring in exactly 300 seconds (DOC-04, BR-07)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Campaigns Wizard",
+      "item": [
+        {
+          "name": "1. Create / Get Campaign Draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"beneficiaryName\": \"Asha Kumar\",\n  \"beneficiaryAge\": 8,\n  \"relationship\": \"child\",\n  \"hospitalName\": \"City Care Hospital\",\n  \"diagnosis\": \"Heart surgery\",\n  \"treatmentStatus\": \"scheduled\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/campaigns/draft",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "campaigns", "draft"]
+            },
+            "description": "Initializes or fetches active draft for Step 1 (CAM-01)."
+          },
+          "response": []
+        },
+        {
+          "name": "2. Autosave Draft (Steps 2 - 4)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"story\": \"Asha needs urgent heart surgery. Please help us save her smile.\",\n  \"targetAmount\": 600000,\n  \"documents\": [\"{{documentId}}\"],\n  \"wizardStep\": 4\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/campaigns/{{campaignId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "campaigns", "{{campaignId}}"]
+            },
+            "description": "Saves progress across wizard steps with targetAmount in integer cents (BR-27)."
+          },
+          "response": []
+        },
+        {
+          "name": "3. Submit Campaign to Hospital",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmedAccurate\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/campaigns/{{campaignId}}/submit",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "campaigns", "{{campaignId}}", "submit"]
+            },
+            "description": "Locks draft and transitions state to 'awaiting_hospital' (CAM-03, BR-10)."
+          },
+          "response": []
+        },
+        {
+          "name": "4. Dev Mode: Fast-Track to Live",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/campaigns/{{campaignId}}/dev-activate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "campaigns", "{{campaignId}}", "dev-activate"]
+            },
+            "description": "Fast-tracks campaign to 'live' for testing donor flows."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "otpCode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "documentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "campaignId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
